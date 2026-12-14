@@ -1,31 +1,23 @@
 [project]
 name = "govor-server"
 version = "0.1.0"
-description = "Add your description here"
+description = "govor-server"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 dependencies = [
-    "alembic>=1.20.0",
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
-    "factory-boy>=3.3.3",
-    "fastapi>=0.143.0",
-    "greenlet>=3.5.6",
-    "httpx2>=2.16.0",
-    "passlib[bcrypt]>=1.7.4",
-    "psycopg2-binary>=2.9.13",
-    "pydantic-settings>=2.15.0",
+    "fastapi[standard]>=0.166.0",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
     "pyjwt>=2.15.1",
-    "python-multipart>=0.0.20",
-    "pytest>=9.2.0",
-    "redis>=8.1.0",
-    "ruff>=0.16.10",
-    "sqlalchemy>=2.1.4",
-    "uvicorn>=0.54.0",
+    "passlib[bcrypt]>=1.7.4",
 ]
 
-[project.scripts]
-govor-server = "govor_server:main"
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+]
 
-[build-system]
-requires = ["uv_build>=0.12.16,<0.13.0"]
-build-backend = "uv_build"
+[tool.fastapi]
+entrypoint = "app.main:app"
