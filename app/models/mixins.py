@@ -29,9 +29,5 @@ class UpdatedAtMixin:
     )
 
 
-class TimestampsMixin(CreatedAtMixin, UpdatedAtMixin):
-    pass
-
-
 class DefaultMixin(IDMixin, CreatedAtMixin, UpdatedAtMixin):
     pass
