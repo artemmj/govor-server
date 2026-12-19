@@ -31,7 +31,7 @@ class Settings(BaseSettings):
         default="dev-secret-key-for-local-tests-1234567890",
         alias="SECRET_KEY",
     )
-    access_token_expire: int = Field(default=120, alias="ACCESS_TOKEN_EXPIRE")
+    token_expire: int = Field(default=120, alias="ACCESS_TOKEN_EXPIRE")
 
     db_settings: DBSettings = DBSettings()
 

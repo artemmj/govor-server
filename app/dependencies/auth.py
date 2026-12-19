@@ -3,13 +3,14 @@ from typing import Annotated
 from fastapi import status, HTTPException, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.handlers.auth import JwtTokenHandler
+from app.handlers.jwt import JwtTokenHandler
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_auth_user_from_request(
+async def get_auth_user_from_request(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    jwt_handler: JwtTokenHandler = Depends(),
 ) -> str:
     """Получить по jwt токену id аутентифицированного пользователя."""
 
@@ -20,8 +21,7 @@ def get_auth_user_from_request(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    jwt_handler = JwtTokenHandler()
-    decoded_token = jwt_handler.decode_jwt_token(credentials.credentials)
+    decoded_token = await jwt_handler.decode_access_token(credentials.credentials)
 
     # TODO: check token in redis, get user from db
 

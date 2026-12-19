@@ -1,13 +1,11 @@
 import uuid
 
-from fastapi import status, APIRouter, HTTPException, Depends, Query
-from sqlalchemy.exc import IntegrityError
+from fastapi import status, APIRouter, Depends, Query
 
-from app.dao.users import UsersDAO
 from app.dependencies.auth import GetAuthorizedUserDep
+from app.services.users import UsersService
 from app.schemas.users import UserCreateSchema, UserResponseSchema, UserUpdateSchema
 from app.schemas.response import ApiResponseSchema, PaginationMetaSchema
-from app.handlers.auth import PasswordHashHandler
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -19,42 +17,31 @@ router = APIRouter(prefix="/users", tags=["Users"])
 )
 async def register_user(
     payload: UserCreateSchema,
-    pass_hash_handler: PasswordHashHandler = Depends(),
-    users_dao: UsersDAO = Depends(),
+    users_service: UsersService = Depends(),
 ):
     """Зарегистрироваться новым пользователем."""
-    payload = payload.model_dump()
-    hashed_password = pass_hash_handler.hash_password(payload.pop("password"))
-    payload["hashed_password"] = hashed_password
-
-    try:
-        return await users_dao.create(**payload)
-    except IntegrityError:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Пользователь уже зареган.",
-        )
+    return await users_service.create_user(payload)
 
 
 @router.get("", response_model=ApiResponseSchema[list[UserResponseSchema]])
 async def list_users(
     authorized_user: GetAuthorizedUserDep,
-    users_dao: UsersDAO = Depends(),
+    users_service: UsersService = Depends(),
     limit: int = Query(10, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
     """Получить список пользователей."""
-    users = await users_dao.get_all(limit=limit, offset=offset)
-    users_count = await users_dao.count()
-    has_next = offset + limit < users_count
-
+    result = await users_service.get_all_users(limit, offset)
     return ApiResponseSchema(
-        data=[UserResponseSchema.model_validate(u, from_attributes=True) for u in users],
+        data=[
+            UserResponseSchema.model_validate(u, from_attributes=True)
+            for u in result.items
+        ],
         meta=PaginationMetaSchema(
-            total=users_count,
-            limit=limit,
-            offset=offset,
-            has_next=has_next,
+            total=result.total,
+            limit=result.limit,
+            offset=result.offset,
+            has_next=result.has_next,
         ).model_dump(),
     )
 
@@ -63,15 +50,10 @@ async def list_users(
 async def get_user_by_id(
     user_id: uuid.UUID,
     authorized_user: GetAuthorizedUserDep,
-    users_dao: UsersDAO = Depends(),
+    users_service: UsersService = Depends(),
 ):
     """Получить пользователя по айди."""
-    user = await users_dao.get_by_id(id=user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Пользователь не найден."
-        )
-    return user
+    return await users_service.get_user_by_id(user_id)
 
 
 @router.post(
@@ -82,21 +64,10 @@ async def get_user_by_id(
 async def create_user(
     authorized_user: GetAuthorizedUserDep,
     payload: UserCreateSchema,
-    pass_hash_handler: PasswordHashHandler = Depends(),
-    users_dao: UsersDAO = Depends(),
+    users_service: UsersService = Depends(),
 ):
     """Создать пользователя (для авторизованного пользователя)."""
-    payload = payload.model_dump()
-    hashed_password = pass_hash_handler.hash_password(payload.pop("password"))
-    payload["hashed_password"] = hashed_password
-
-    try:
-        return await users_dao.create(**payload)
-    except IntegrityError:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Пользователь уже зареган.",
-        )
+    return await users_service.create_user(payload)
 
 
 @router.patch(
@@ -105,17 +76,13 @@ async def create_user(
     status_code=status.HTTP_200_OK,
 )
 async def update_user(
-    user_id: uuid.UUID,
     authorized_user: GetAuthorizedUserDep,
+    user_id: uuid.UUID,
     payload: UserUpdateSchema,
-    users_dao: UsersDAO = Depends(),
+    users_service: UsersService = Depends(),
 ):
     """Обновить пользователя."""
-
-    payload = payload.model_dump(exclude_unset=True)
-    instance = await users_dao.get_by_id(id=user_id)
-    instance = await users_dao.update(instance, **payload)
-    return instance
+    return await users_service.update_user(user_id, payload)
 
 
 @router.delete(
@@ -124,9 +91,7 @@ async def update_user(
 async def delete_user(
     user_id: uuid.UUID,
     authorized_user: GetAuthorizedUserDep,
-    users_dao: UsersDAO = Depends(),
+    users_service: UsersService = Depends(),
 ):
     """Удалить пользователя."""
-
-    instance = await users_dao.get_by_id(id=user_id)
-    await users_dao.delete(instance)
+    users_service.delete_user(user_id)

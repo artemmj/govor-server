@@ -1,9 +1,11 @@
+import uuid
+
 from pydantic import BaseModel, field_validator
 
 from app.utils.phone import normalize_phone
 
 
-class LoginRequest(BaseModel):
+class LoginRequestSchema(BaseModel):
     phone: str
     password: str
 
@@ -13,6 +15,11 @@ class LoginRequest(BaseModel):
         return normalize_phone(v)
 
 
-class LoginResponse(BaseModel):
+class RefreshRequestSchema(BaseModel):
+    refresh_token: str
+
+
+class LoginResponseSchema(BaseModel):
     access_token: str
-    # session_id: str
+    refresh_token: str
+    session_id: uuid.UUID

@@ -1,29 +1,32 @@
-from fastapi import APIRouter, status
-from fastapi.exceptions import HTTPException
-from sqlalchemy import select
+from fastapi import APIRouter, Depends
 
-from app.dependencies.db import SessionDep
-from app.models import User
-from app.schemas.auth import LoginRequest, LoginResponse
-from app.handlers.auth import PasswordHashHandler, JwtTokenHandler
+from app.services.auth import AuthService
+from app.schemas.auth import LoginRequestSchema, LoginResponseSchema, RefreshRequestSchema
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-@router.post("/login/", response_model=LoginResponse)
-async def login(creds: LoginRequest, session: SessionDep):
-    pass_handler = PasswordHashHandler()
-    jwt_handler = JwtTokenHandler()
+@router.post("/login/", response_model=LoginResponseSchema)
+async def login(
+    creds: LoginRequestSchema,
+    auth_service: AuthService = Depends(),
+):
+    result = await auth_service.login(creds)
+    return LoginResponseSchema(
+        access_token=result.access_token,
+        refresh_token=result.refresh_token,
+        session_id=result.session_id,
+    )
 
-    result = await session.execute(select(User).where(User.phone == creds.phone))
-    user = result.scalar_one_or_none()
-    if not user or not pass_handler.verify_password(
-        creds.password, user.hashed_password
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Не удалось залогиниться.",
-        )
 
-    token = jwt_handler.encode_jwt_token(user.id)
-    return LoginResponse(access_token=token)
+@router.post("/refresh/", response_model=LoginResponseSchema)
+async def refresh(
+    payload: RefreshRequestSchema,
+    auth_service: AuthService = Depends(),
+):
+    result = await auth_service.refresh(payload)
+    return LoginResponseSchema(
+        access_token=result.access_token,
+        refresh_token=result.refresh_token,
+        session_id=result.session_id,
+    )
