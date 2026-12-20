@@ -53,7 +53,9 @@ class UsersService:
         return user
 
     async def get_all_users(
-        self, limit: int = 10, offset: int = 0,
+        self,
+        limit: int = 10,
+        offset: int = 0,
     ) -> ListUsersResult:
         users = await self._users_dao.get_all(limit=limit, offset=offset)
         users_count = await self._users_dao.count()
@@ -66,7 +68,9 @@ class UsersService:
         )
 
     async def update_user(
-        self, user_id: uuid.UUID, payload: UserUpdateSchema,
+        self,
+        user_id: uuid.UUID,
+        payload: UserUpdateSchema,
     ) -> UserResponseSchema:
         payload = payload.model_dump(exclude_unset=True)
         instance = await self._users_dao.get_by_id(id=user_id)

@@ -4,7 +4,7 @@ from fastapi import status
 from fastapi.exceptions import HTTPException
 
 from app.dependencies.db import DbSessionDep
-from app.dependencies.redis import RedisDependency
+from app.dependencies.redis import RedisDep
 from app.dao.users import UsersDAO
 from app.handlers.jwt import JwtTokenHandler, TokenPair
 from app.handlers.password_hash import PasswordHashHandler
@@ -14,8 +14,7 @@ from app.settings import settings
 
 
 class AuthService:
-
-    def __init__(self, session: DbSessionDep, redis: RedisDependency):
+    def __init__(self, session: DbSessionDep, redis: RedisDep):
         self._users_dao = UsersDAO(session)
         self._password_hash_handler = PasswordHashHandler()
         self._jwt_handler = JwtTokenHandler()
@@ -28,7 +27,7 @@ class AuthService:
         ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Не удалось залогиниться.",
+                detail="Не удалось залогиниться или пользователь не найден.",
             )
 
         session_id = uuid.uuid4()
@@ -41,7 +40,7 @@ class AuthService:
 
     async def refresh(self, payload: RefreshRequestSchema):
         decoded = await self._jwt_handler.decode_refresh_token(payload.refresh_token)
-        session_id = decoded.get('sid')
+        session_id = decoded.get("sid")
 
         if not await self._session_store.exists(session_id):
             raise HTTPException(status_code=401, detail="Сессия недействительна")

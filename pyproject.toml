@@ -15,10 +15,25 @@ dependencies = [
     "redis>=8.2.1",
 ]
 
+
 [dependency-groups]
 dev = [
+    "flake8>=7.5.0",
+    "flake8-pyproject>=1.2.4",
     "ruff>=0.17.7",
 ]
 
+
 [tool.fastapi]
 entrypoint = "app.main:app"
+
+
+[tool.flake8]
+max-line-length = 88
+exclude = [
+    ".git",
+    "__pycache__",
+    ".venv",
+    "migrations",
+    "alembic",
+]

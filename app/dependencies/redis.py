@@ -10,7 +10,6 @@ from app.settings import settings
 
 
 class RedisManager:
-
     def __init__(self):
         self._async_pool = AsyncConnectionPool.from_url(
             settings.redis_settings.redis_url,
@@ -44,4 +43,4 @@ class RedisManager:
 
 redis_manager = RedisManager()
 
-RedisDependency = Annotated[aioredis.Redis, Depends(redis_manager.get_async_client)]
+RedisDep = Annotated[aioredis.Redis, Depends(redis_manager.get_async_client)]

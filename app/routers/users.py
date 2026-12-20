@@ -94,4 +94,4 @@ async def delete_user(
     users_service: UsersService = Depends(),
 ):
     """Удалить пользователя."""
-    users_service.delete_user(user_id)
+    await users_service.delete_user(user_id)

@@ -24,6 +24,6 @@ class SessionStore:
 
     async def get_user_id(self, session_id: str) -> str | None:
         raw = await self._redis.get(self._key(session_id))
-        if raw in None:
+        if raw is None:
             return None
         return json.loads(raw)["user_id"]

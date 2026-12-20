@@ -44,7 +44,10 @@ class RedisSettings(BaseSettings):
             if self.redis_password.get_secret_value()
             else ""
         )
-        return f"redis://{password_part}{self.redis_host}:{self.redis_port}/{self.redis_db}"
+        return (
+            f"redis://{password_part}{self.redis_host}:"
+            f"{self.redis_port}/{self.redis_db}"
+        )
 
 
 class Settings(BaseSettings):
@@ -53,7 +56,7 @@ class Settings(BaseSettings):
         default="dev-secret-key-for-local-tests-1234567890",
         alias="SECRET_KEY",
     )
-    token_expire: int = Field(default=120, alias="ACCESS_TOKEN_EXPIRE")
+    token_expire: int = Field(default=120, alias="TOKEN_EXPIRE")
 
     db_settings: DBSettings = DBSettings()
     redis_settings: RedisSettings = RedisSettings()

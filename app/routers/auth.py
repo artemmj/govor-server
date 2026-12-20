@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Depends
 
 from app.services.auth import AuthService
-from app.schemas.auth import LoginRequestSchema, LoginResponseSchema, RefreshRequestSchema
+from app.schemas.auth import (
+    LoginRequestSchema,
+    LoginResponseSchema,
+    RefreshRequestSchema,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
