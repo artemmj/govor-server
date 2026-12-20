@@ -25,6 +25,28 @@ class DBSettings(BaseSettings):
         )
 
 
+class RedisSettings(BaseSettings):
+    redis_host: str = Field(default="localhost", alias="REDIS_HOST")
+    redis_port: int = Field(default=6379, alias="REDIS_PORT")
+    redis_db: int = Field(default=0, alias="REDIS_DB")
+    redis_password: SecretStr = Field(default="", alias="REDIS_PASSWORD")
+
+    model_config: SettingsConfigDict = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf8",
+        extra="ignore",
+    )
+
+    @property
+    def redis_url(self):
+        password_part = (
+            f":{self.redis_password.get_secret_value()}@"
+            if self.redis_password.get_secret_value()
+            else ""
+        )
+        return f"redis://{password_part}{self.redis_host}:{self.redis_port}/{self.redis_db}"
+
+
 class Settings(BaseSettings):
     log_level: str = "INFO"
     secret_key: SecretStr = Field(
@@ -34,6 +56,7 @@ class Settings(BaseSettings):
     token_expire: int = Field(default=120, alias="ACCESS_TOKEN_EXPIRE")
 
     db_settings: DBSettings = DBSettings()
+    redis_settings: RedisSettings = RedisSettings()
 
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf8", extra="ignore"

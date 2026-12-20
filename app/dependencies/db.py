@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import (
 from app.settings import settings
 
 
-class DBDependency:
+class DbDependency:
     def __init__(self) -> None:
         self._engine = create_async_engine(
             url=settings.db_settings.db_url,
@@ -42,6 +42,6 @@ class DBDependency:
         await self._engine.dispose()  # graceful-закрытие
 
 
-db_dependency = DBDependency()
+db_dependency = DbDependency()
 
-SessionDep = Annotated[AsyncSession, Depends(db_dependency.get_session)]
+DbSessionDep = Annotated[AsyncSession, Depends(db_dependency.get_session)]

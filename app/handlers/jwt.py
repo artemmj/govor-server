@@ -38,9 +38,8 @@ class JwtTokenHandler:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-    def encode_jwt_tokens(self, user_id: uuid.UUID) -> TokenPair:
+    def encode_jwt_tokens(self, user_id: uuid.UUID, session_id: uuid.UUID) -> TokenPair:
         """Создаёт пару access + refresh токенов с общим session_id."""
-        session_id = uuid.uuid4()
         now = datetime.datetime.now(datetime.timezone.utc)
 
         access_payload = {

@@ -6,7 +6,7 @@ from fastapi import status, HTTPException
 from sqlalchemy.exc import IntegrityError
 
 from app.dao.users import UsersDAO
-from app.dependencies.db import SessionDep
+from app.dependencies.db import DbSessionDep
 from app.handlers.password_hash import PasswordHashHandler
 from app.models.users import User
 from app.schemas.users import UserCreateSchema, UserResponseSchema, UserUpdateSchema
@@ -25,7 +25,7 @@ class ListUsersResult:
 
 
 class UsersService:
-    def __init__(self, session: SessionDep) -> None:
+    def __init__(self, session: DbSessionDep) -> None:
         self._users_dao = UsersDAO(session)
         self._password_hasher = PasswordHashHandler()
 

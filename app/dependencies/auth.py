@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import status, HTTPException, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+# from app.dependencies.redis import RedisDependency
 from app.handlers.jwt import JwtTokenHandler
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -11,6 +12,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 async def get_auth_user_from_request(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     jwt_handler: JwtTokenHandler = Depends(),
+    # redis: RedisDependency = Depends(),
 ) -> str:
     """Получить по jwt токену id аутентифицированного пользователя."""
 

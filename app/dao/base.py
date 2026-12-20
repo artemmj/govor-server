@@ -5,7 +5,7 @@ from typing import Generic, TypeVar
 
 from sqlalchemy import select, func
 
-from app.dependencies.db import SessionDep
+from app.dependencies.db import DbSessionDep
 from app.models.base import Base
 
 T = TypeVar("T", bound=Base)
@@ -14,7 +14,7 @@ T = TypeVar("T", bound=Base)
 class BaseDAO(Generic[T]):
     model: type[T]
 
-    def __init__(self, sess_dep: SessionDep):
+    def __init__(self, sess_dep: DbSessionDep):
         self._session = sess_dep
 
     async def count(self) -> int:
