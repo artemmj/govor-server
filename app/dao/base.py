@@ -31,7 +31,7 @@ class BaseDAO(Generic[T]):
         )
         return await self._session.scalars(stmt)
 
-    async def get_by_id(self, id: uuid.UUID) -> T:
+    async def get_by_id(self, id: uuid.UUID) -> T | None:
         stmt = select(self.model).where(self.model.id == id)
         return await self._session.scalar(stmt)
 

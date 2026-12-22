@@ -9,5 +9,5 @@ class PaginationMetaSchema(BaseModel):
 
 
 class ApiResponseSchema[T](BaseModel):
-    data: T
     meta: PaginationMetaSchema
+    data: T

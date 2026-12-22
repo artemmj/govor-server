@@ -56,7 +56,8 @@ class Settings(BaseSettings):
         default="dev-secret-key-for-local-tests-1234567890",
         alias="SECRET_KEY",
     )
-    token_expire: int = Field(default=120, alias="TOKEN_EXPIRE")
+    access_token_expire: int = Field(default=60, alias="ACCESS_TOKEN_EXPIRE")
+    refresh_token_expire: int = Field(default=120000, alias="REFRESH_TOKEN_EXPIRE")
 
     db_settings: DBSettings = DBSettings()
     redis_settings: RedisSettings = RedisSettings()

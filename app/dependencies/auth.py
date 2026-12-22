@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import status, HTTPException, Depends
@@ -10,11 +11,17 @@ from app.services.session_store import SessionStore
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+@dataclass(frozen=True)
+class UserAndSessionId:
+    user_id: str
+    session_id: str
+
+
 async def get_auth_user_from_request(
     redis: RedisDep,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     jwt_handler: JwtTokenHandler = Depends(),
-) -> str:
+) -> UserAndSessionId:
 
     if credentials is None:
         raise HTTPException(
@@ -25,24 +32,23 @@ async def get_auth_user_from_request(
 
     decoded_token = await jwt_handler.decode_access_token(credentials.credentials)
 
-    sess_id = decoded_token.get("sid")
+    session_id = decoded_token.get("sid")
     session_store = SessionStore(redis)
-    if not await session_store.exists(sess_id):
+    if not await session_store.exists(session_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Сессия не найдена.",
         )
 
-    sess_user_id = await session_store.get_user_id(sess_id)
+    sess_user_id = await session_store.get_user_id(session_id)
     token_user_id = decoded_token.get("sub")
-
-    if not sess_user_id or sess_user_id != token_user_id:
+    if sess_user_id is None or sess_user_id != token_user_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Некорректный токен.",
         )
 
-    return sess_user_id
+    return UserAndSessionId(user_id=sess_user_id, session_id=session_id)
 
 
-GetAuthorizedUserDep = Annotated[str, Depends(get_auth_user_from_request)]
+AuthDep = Annotated[UserAndSessionId, Depends(get_auth_user_from_request)]

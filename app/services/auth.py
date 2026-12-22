@@ -1,3 +1,4 @@
+import hashlib
 import uuid
 
 from fastapi import status
@@ -27,23 +28,55 @@ class AuthService:
         ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Не удалось залогиниться или пользователь не найден.",
+                detail="Не удалось залогиниться.",
             )
 
-        session_id = uuid.uuid4()
+        if not user.is_active or user.is_banned:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Пользователь неактивен или заблокирован.",
+            )
+
+        sess_id = uuid.uuid4()
+        tokens_pair = await self._jwt_handler.encode_jwt_tokens(user.id, sess_id)
         await self._session_store.save(
-            session_id=session_id,
+            session_id=sess_id,
             user_id=str(user.id),
-            ttl=settings.token_expire,
+            refresh_token=tokens_pair.refresh_token,
+            ttl=settings.refresh_token_expire,
         )
-        return self._jwt_handler.encode_jwt_tokens(user.id, session_id)
+        return tokens_pair
 
     async def refresh(self, payload: RefreshRequestSchema):
         decoded = await self._jwt_handler.decode_refresh_token(payload.refresh_token)
-        session_id = decoded.get("sid")
+        sess_id = decoded.get("sid")
 
-        if not await self._session_store.exists(session_id):
-            raise HTTPException(status_code=401, detail="Сессия недействительна")
+        if not await self._session_store.exists(sess_id):
+            raise HTTPException(status_code=401, detail="Сессия недействительна.")
 
-        user_id = uuid.UUID(decoded.get("sub"))
-        return self._jwt_handler.encode_jwt_tokens(user_id, session_id)
+        try:
+            token_user_id = uuid.UUID(decoded.get("sub"))
+        except ValueError:
+            raise HTTPException(
+                status_code=401, detail="Ошибка при декодировании токена."
+            )
+
+        sess_user_id = await self._session_store.get_user_id(sess_id)
+        if sess_user_id is None or sess_user_id != str(token_user_id):
+            raise HTTPException(status_code=401, detail="Некорректный токен.")
+
+        refresh_hash = await self._session_store.get_refresh_hash(sess_id)
+        if refresh_hash != hashlib.sha256(payload.refresh_token.encode()).hexdigest():
+            raise HTTPException(status_code=401, detail="Некорректный токен.")
+
+        tokens_pair = await self._jwt_handler.encode_jwt_tokens(token_user_id, sess_id)
+        await self._session_store.save(
+            session_id=sess_id,
+            user_id=sess_user_id,
+            refresh_token=tokens_pair.refresh_token,
+            ttl=settings.refresh_token_expire,
+        )
+        return tokens_pair
+
+    async def logout(self, user_id: str, session_id: str) -> None:
+        await self._session_store.revoke(session_id)

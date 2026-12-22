@@ -2,7 +2,7 @@ import uuid
 
 from fastapi import status, APIRouter, Depends, Query
 
-from app.dependencies.auth import GetAuthorizedUserDep
+from app.dependencies.auth import AuthDep
 from app.services.users import UsersService
 from app.schemas.users import UserCreateSchema, UserResponseSchema, UserUpdateSchema
 from app.schemas.response import ApiResponseSchema, PaginationMetaSchema
@@ -25,7 +25,7 @@ async def register_user(
 
 @router.get("", response_model=ApiResponseSchema[list[UserResponseSchema]])
 async def list_users(
-    authorized_user: GetAuthorizedUserDep,
+    authed: AuthDep,
     users_service: UsersService = Depends(),
     limit: int = Query(10, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -49,7 +49,7 @@ async def list_users(
 @router.get("/{user_id}", response_model=UserResponseSchema)
 async def get_user_by_id(
     user_id: uuid.UUID,
-    authorized_user: GetAuthorizedUserDep,
+    authed: AuthDep,
     users_service: UsersService = Depends(),
 ):
     """Получить пользователя по айди."""
@@ -62,7 +62,7 @@ async def get_user_by_id(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_user(
-    authorized_user: GetAuthorizedUserDep,
+    authed: AuthDep,
     payload: UserCreateSchema,
     users_service: UsersService = Depends(),
 ):
@@ -76,7 +76,7 @@ async def create_user(
     status_code=status.HTTP_200_OK,
 )
 async def update_user(
-    authorized_user: GetAuthorizedUserDep,
+    authed: AuthDep,
     user_id: uuid.UUID,
     payload: UserUpdateSchema,
     users_service: UsersService = Depends(),
@@ -90,7 +90,7 @@ async def update_user(
 )
 async def delete_user(
     user_id: uuid.UUID,
-    authorized_user: GetAuthorizedUserDep,
+    authed: AuthDep,
     users_service: UsersService = Depends(),
 ):
     """Удалить пользователя."""

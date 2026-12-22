@@ -22,7 +22,7 @@ class JwtTokenHandler:
         self.ALGORITHM = "HS512"
         self.secret = settings.secret_key.get_secret_value()
 
-    def _decode(self, token: str) -> dict:
+    async def _decode(self, token: str) -> dict:
         try:
             return jwt.decode(token, self.secret, algorithms=[self.ALGORITHM])
         except jwt.ExpiredSignatureError:
@@ -38,7 +38,9 @@ class JwtTokenHandler:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-    def encode_jwt_tokens(self, user_id: uuid.UUID, session_id: uuid.UUID) -> TokenPair:
+    async def encode_jwt_tokens(
+        self, user_id: uuid.UUID, session_id: uuid.UUID
+    ) -> TokenPair:
         """Создаёт пару access + refresh токенов с общим session_id."""
         now = datetime.datetime.now(datetime.timezone.utc)
 
@@ -46,14 +48,14 @@ class JwtTokenHandler:
             "sub": str(user_id),
             "sid": str(session_id),
             "iat": now,
-            "exp": now + datetime.timedelta(seconds=settings.token_expire),
+            "exp": now + datetime.timedelta(seconds=settings.access_token_expire),
             "type": "access",
         }
         refresh_payload = {
             "sub": str(user_id),
             "sid": str(session_id),
             "iat": now,
-            "exp": now + datetime.timedelta(seconds=settings.token_expire),
+            "exp": now + datetime.timedelta(seconds=settings.refresh_token_expire),
             "type": "refresh",
         }
 
@@ -65,7 +67,7 @@ class JwtTokenHandler:
 
     async def decode_access_token(self, token: str) -> dict:
         """Декодирует access-токен. Проверяет тип."""
-        payload = self._decode(token)
+        payload = await self._decode(token)
         if payload.get("type") != "access":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -76,7 +78,7 @@ class JwtTokenHandler:
 
     async def decode_refresh_token(self, token: str) -> dict:
         """Декодирует refresh-токен. Проверяет тип."""
-        payload = self._decode(token)
+        payload = await self._decode(token)
         if payload.get("type") != "refresh":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

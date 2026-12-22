@@ -48,7 +48,7 @@ class UsersService:
         user = await self._users_dao.get_by_id(id=user_id)
         if not user:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Пользователь не найден."
+                status_code=status.HTTP_404_NOT_FOUND, detail="Не найдено."
             )
         return user
 
